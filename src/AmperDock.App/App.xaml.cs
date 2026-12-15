@@ -136,6 +136,7 @@ public partial class App : Application
         SeedAutostart(_store);
         // the AmperDock window opens when you start AmperDock yourself; signing in to Windows starts just the dock
         if (e.Args.Contains("--looks")) OpenLooks();
+        else if (e.Args.Contains("--wallpapers")) OpenHome(HomeWindow.Tab.Wallpapers);
         else if (e.Args.Contains("--appearance") && _docks.Count > 0) OpenAppearance(_docks[0]);
         else if (!e.Args.Contains(Autostart.Flag) && !e.Args.Contains("--gallery")) OpenHome(HomeWindow.Tab.Dock);
     }
@@ -258,7 +259,7 @@ public partial class App : Application
         try
         {
             _docks.Add(new DockHost(_store!, _theme!, id, new DockCommands(OpenAppearance, OpenLooks, NewDock, d => RemoveDock(d),
-                (kind, _) => _widgets!.Add(kind), d => OpenHome(HomeWindow.Tab.Dock, d))));
+                (kind, _) => _widgets!.Add(kind), d => OpenHome(HomeWindow.Tab.Dock, d), () => OpenHome(HomeWindow.Tab.Wallpapers))));
         }
         catch (Exception ex) { Log(ex); }
     }

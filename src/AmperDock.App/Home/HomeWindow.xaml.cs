@@ -29,7 +29,7 @@ public sealed record HomeContext(
 /// </summary>
 public partial class HomeWindow : Window
 {
-    public enum Tab { Dock, Position, Appearance, Looks, Widgets, Holiday, About }
+    public enum Tab { Dock, Position, Appearance, Looks, Widgets, Holiday, About, Wallpapers }
 
     private readonly HomeContext _ctx;
     private readonly Dictionary<string, AppearancePage> _appearance = new();
@@ -105,6 +105,7 @@ public partial class HomeWindow : Window
         Tab.Appearance => TabAppearance,
         Tab.Looks => TabLooks,
         Tab.Widgets => TabWidgets,
+        Tab.Wallpapers => TabWallpapers,
         Tab.Holiday => TabHoliday,
         Tab.About => TabAbout,
         _ => TabDock,
@@ -113,7 +114,7 @@ public partial class HomeWindow : Window
     private void OnTab(object sender, RoutedEventArgs e)
     {
         var tab = sender == TabPosition ? Tab.Position : sender == TabAppearance ? Tab.Appearance : sender == TabLooks ? Tab.Looks
-            : sender == TabWidgets ? Tab.Widgets : sender == TabHoliday ? Tab.Holiday : sender == TabAbout ? Tab.About : Tab.Dock;
+            : sender == TabWallpapers ? Tab.Wallpapers : sender == TabWidgets ? Tab.Widgets : sender == TabHoliday ? Tab.Holiday : sender == TabAbout ? Tab.About : Tab.Dock;
         ShowPage(tab);
     }
 
@@ -124,6 +125,7 @@ public partial class HomeWindow : Window
         PagePosition.Visibility = Vis(tab == Tab.Position);
         PageAppearance.Visibility = Vis(tab == Tab.Appearance);
         PageLooks.Visibility = Vis(tab == Tab.Looks);
+        PageWallpapers.Visibility = Vis(tab == Tab.Wallpapers);
         PageWidgets.Visibility = Vis(tab == Tab.Widgets);
         PageHoliday.Visibility = Vis(tab == Tab.Holiday);
         PageAbout.Visibility = Vis(tab == Tab.About);
@@ -132,6 +134,10 @@ public partial class HomeWindow : Window
             case Tab.Appearance: ShowAppearance(); break;
             case Tab.Looks:
                 PageLooks.Content ??= _looksPage = new LookPacksPage(_ctx.Looks, _ctx.DockLooks);
+                break;
+            case Tab.Wallpapers:
+                if (PageWallpapers.Content is WallpapersPage wallpapers) wallpapers.Refresh();
+                else PageWallpapers.Content = new WallpapersPage(_ctx.Looks, _ctx.Store);
                 break;
             case Tab.Widgets: BuildWidgetList(); break;
             case Tab.Holiday:

@@ -25,7 +25,7 @@ namespace AmperDock.App.Dock;
 /// </summary>
 /// <summary>What a dock's menu can ask the app to do (things that involve other windows or other docks).</summary>
 public sealed record DockCommands(Action<DockHost> OpenAppearance, Action OpenLooks, Action<DockHost> NewDock, Action<DockHost> RemoveDock,
-    Action<string, DockHost> AddWidget, Action<DockHost> OpenHome);
+    Action<string, DockHost> AddWidget, Action<DockHost> OpenHome, Action? OpenWallpapers = null);
 
 public sealed class DockHost : IDisposable
 {
@@ -1503,7 +1503,7 @@ public sealed class DockHost : IDisposable
         var hit = DockLayout.HitTest(rects, x, y, _m.Spacing / 2);
         var menu = new DockMenu();
         var position = new DockMenu();
-        const int Remove = 1, OpenLocation = 2, AddApp = 3, AddFolder = 4, AddFile = 12, Edit = 5, NewDock = 6, RemoveDock = 7, Looks = 8, Appearance = 9, Quit = 11, Previews = 14, KeepOnDock = 16, OpenApps = 17, Reserve = 18, Home = 19, WidgetBase = 40;
+        const int Remove = 1, OpenLocation = 2, AddApp = 3, AddFolder = 4, AddFile = 12, Edit = 5, NewDock = 6, RemoveDock = 7, Looks = 8, Appearance = 9, Quit = 11, Previews = 14, KeepOnDock = 16, OpenApps = 17, Reserve = 18, Home = 19, Wallpapers = 15, WidgetBase = 40;
         const int PosBottom = 20, PosTop = 21, PosLeft = 22, PosRight = 23, PosFloat = 24, PosTip = 25;
         const int HideOff = 30, HideTip = 31, HideBase = 32, LockPos = 60, HideHotkeyOnly = 61, HotkeyTip = 62, HotkeyBase = 63;
         if (hit >= 0 && IsOpenApp(_items[hit]))
@@ -1563,6 +1563,7 @@ public sealed class DockHost : IDisposable
         menu.Add(MF_STRING, NewDock, "&New dock");
         if (!IsMain) menu.Add(MF_STRING, RemoveDock, "Remove &this dock…");
         menu.Add(MF_STRING, Looks, "&Look packs: cursors, trails, folder icons…");
+        if (_commands.OpenWallpapers is not null) menu.Add(MF_STRING, Wallpapers, "&Wallpaper slideshow…");
         menu.Add(MF_SEPARATOR, 0, null);
         menu.Add(MF_STRING, Home, "Open &AmperDock (all settings)…");
         menu.Add(MF_STRING, Quit, "&Quit AmperDock");
@@ -1663,6 +1664,9 @@ public sealed class DockHost : IDisposable
                     break;
                 case Looks:
                     _commands.OpenLooks();
+                    break;
+                case Wallpapers:
+                    _commands.OpenWallpapers?.Invoke();
                     break;
                 case Home:
                     _commands.OpenHome(this);

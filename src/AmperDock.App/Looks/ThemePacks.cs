@@ -252,7 +252,9 @@ public sealed partial class LookService
     private string FillSlideshowFolder(ThemePackInfo chosen)
     {
         Directory.CreateDirectory(SlideshowDir);
-        foreach (var old in Directory.EnumerateFiles(SlideshowDir, "*.png")) File.Delete(old);
+        // clear only the pictures this method made ("00 pack-id.png"); pictures someone added on the Wallpapers page stay
+        foreach (var old in Directory.EnumerateFiles(SlideshowDir, "*.png"))
+            if (System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(old), @"^\d\d [^ ]+\.png$")) File.Delete(old);
         var pictures = Catalog.ThemePacks.Where(p => p.Id != chosen.Id).Select(p => (p.Id, p.Wallpaper))
             .Concat(Catalog.SlideshowWallpapers.Select(w => (w.Id, w.Wallpaper)))
             .Prepend((chosen.Id, chosen.Wallpaper))
