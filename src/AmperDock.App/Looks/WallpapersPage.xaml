@@ -51,6 +51,11 @@
       <TextBlock x:Name="EmptyText" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Visibility="Collapsed"
                  Text="No pictures yet. Click &quot;Add pictures&quot; to choose some, or add the AmperDock wallpapers."/>
       <WrapPanel x:Name="PictureCards"/>
+
+      <!-- every AmperDock wallpaper, to look at before adding -->
+      <TextBlock Style="{StaticResource Text.Title}" Margin="0,28,0,4" Text="AmperDock wallpapers"/>
+      <TextBlock x:Name="GalleryText" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+      <WrapPanel x:Name="GalleryCards"/>
     </StackPanel>
   </ScrollViewer>
 </UserControl>
