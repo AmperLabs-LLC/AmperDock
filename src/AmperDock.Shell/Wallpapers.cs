@@ -157,6 +157,19 @@ public static class Wallpapers
         return 0;
     });
 
+    /// <summary>The picture on the first monitor right now (during a slideshow, the one showing), or null.</summary>
+    public static string? CurrentPicture() => Snapshot().Monitors.Select(m => m.Path).FirstOrDefault(p => p.Length > 0 && File.Exists(p));
+
+    /// <summary>Move a running slideshow on to its next picture.</summary>
+    public static void NextPicture() => With(w =>
+    {
+        w.AdvanceSlideshow(null, 0 /* DSD_FORWARD */);
+        return 0;
+    });
+
+    /// <summary>True when Windows is set to shuffle the slideshow (from a snapshot's options).</summary>
+    public static bool IsShuffled(WallpaperSnapshot s) => (s.SlideshowOptions & DSO_SHUFFLEIMAGES) != 0;
+
     /// <summary>Put the desktop back the way a snapshot found it. Pictures that no longer exist are skipped.</summary>
     public static void Restore(WallpaperSnapshot s) => With(w =>
     {
