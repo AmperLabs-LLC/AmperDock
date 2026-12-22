@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using AmperDock.Core;
 using AmperDock.Shell;
+using WallItem = AmperDock.App.Looks.WallpaperItem;
 
 namespace AmperDock.App.Looks;
 
@@ -18,7 +19,7 @@ namespace AmperDock.App.Looks;
 /// </summary>
 public partial class WallpapersPage : UserControl
 {
-    private static readonly string[] PictureTypes = [".jpg", ".jpeg", ".jfif", ".png", ".bmp", ".gif", ".tif", ".tiff"];
+    private static readonly string[] PictureTypes = WallpaperGroups.PictureTypes;
     private const string FolderSetting = "slideshow_folder";
 
     private readonly LookService _looks;
@@ -28,12 +29,8 @@ public partial class WallpapersPage : UserControl
     private int _thumbGeneration;
     private readonly Dictionary<string, (DateTime Written, ImageSource Thumb)> _thumbs = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>One wallpaper card: an AmperDock wallpaper, or one of the person's own pictures in a group they made.</summary>
-    private sealed record WallItem(string Key, string Id, string Name, string Source, string SlideshowName, bool Own);
-
     private enum Naming { New, Rename }
 
-    private List<WallItem>? _builtIn;
     private readonly List<CustomWallpaperGroup> _custom;
     private string _tab = WallpaperGroups.All;
     private readonly Dictionary<string, WallItem> _picked = new(StringComparer.OrdinalIgnoreCase);
@@ -129,7 +126,7 @@ public partial class WallpapersPage : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
     }
 
-    private static bool IsPicture(string path) => PictureTypes.Contains(Path.GetExtension(path).ToLowerInvariant());
+    private static bool IsPicture(string path) => WallpaperGroups.IsPicture(path);
 
     private static string? SafeCurrentPicture()
     {
@@ -218,39 +215,7 @@ public partial class WallpapersPage : UserControl
         }, "Couldn't add those pictures");
     }
 
-    /// <summary>Every wallpaper that comes with AmperDock, each picture once, Christmas first then by name.</summary>
-    private List<WallItem> AmperDockWallpapers()
-    {
-        if (_builtIn is not null) return _builtIn;
-        var catalog = _looks.Catalog;
-        var all = catalog.SlideshowWallpapers.Select(w => (w.Name, w.Wallpaper))
-            .Concat(catalog.ThemePacks.Select(p => (p.Name, p.Wallpaper)))
-            .Where(p => p.Wallpaper.Length > 0 && File.Exists(LookCatalog.FullPath(p.Wallpaper)))
-            .DistinctBy(p => p.Wallpaper, StringComparer.OrdinalIgnoreCase);
-        // a look pack can borrow another wallpaper's picture (Boo Patch uses Pumpkin Lane): show that picture once,
-        // under the wallpaper's own name (the extra wallpapers come first, so theirs wins)
-        var kept = new List<WallItem>();
-        foreach (var (name, wallpaper) in all)
-        {
-            var full = LookCatalog.FullPath(wallpaper);
-            if (kept.Any(k => SamePicture(k.Source, full))) continue;
-            var id = Path.GetFileNameWithoutExtension(wallpaper);
-            kept.Add(new WallItem("amperdock:" + id, id, name, full, $"AmperDock - {Safe(name)}{Path.GetExtension(wallpaper)}", Own: false));
-        }
-        return _builtIn = kept
-            .OrderBy(w => WallpaperGroups.InBuiltIn("Christmas", w.Id) ? 0 : 1)
-            .ThenBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-    }
-
-    private static bool SamePicture(string a, string b)
-    {
-        try
-        {
-            return new FileInfo(a).Length == new FileInfo(b).Length && File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
-    }
+    private List<WallItem> AmperDockWallpapers() => WallpaperGroups.BuiltInWallpapers(_looks.Catalog);
 
     private void OnAddAmperDock(object sender, RoutedEventArgs e) => Try(() =>
     {
@@ -415,29 +380,9 @@ public partial class WallpapersPage : UserControl
     private CustomWallpaperGroup? CustomGroup(string name) =>
         _custom.FirstOrDefault(g => string.Equals(g.Name, name, StringComparison.CurrentCultureIgnoreCase));
 
-    /// <summary>The wallpapers in a tab: a built-in group, "All", or a group the person made.</summary>
-    private List<WallItem> ItemsIn(string tab)
-    {
-        var builtIn = AmperDockWallpapers();
-        if (CustomGroup(tab) is not { } custom) return builtIn.Where(w => WallpaperGroups.InBuiltIn(tab, w.Id)).ToList();
-        return custom.Wallpapers.Select(id => builtIn.FirstOrDefault(w => w.Id == id)).OfType<WallItem>()
-            .Concat(OwnPictures(custom.Name)).ToList();
-    }
+    private List<WallItem> ItemsIn(string tab) => WallpaperGroups.ItemsIn(tab, _looks.Catalog, _custom);
 
-    /// <summary>The person's own pictures in one of their groups (the files in that group's folder).</summary>
-    private static List<WallItem> OwnPictures(string group)
-    {
-        var dir = WallpaperGroups.FolderFor(group);
-        try
-        {
-            return Directory.Exists(dir)
-                ? Directory.EnumerateFiles(dir).Where(IsPicture).OrderBy(Path.GetFileName, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(f => new WallItem(f, Path.GetFileNameWithoutExtension(f), Path.GetFileNameWithoutExtension(f), f, Path.GetFileName(f), Own: true))
-                    .ToList()
-                : [];
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
-    }
+    private static List<WallItem> OwnPictures(string group) => WallpaperGroups.OwnPictures(group);
 
     private void BuildTabs()
     {

@@ -35,9 +35,15 @@
               <TextBlock Style="{StaticResource Text.BodyStrong}" Margin="0,4,0,6" Text="Wallpaper"/>
               <TextBlock x:Name="SlideshowNote" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,6"
                          Text="You have a wallpaper slideshow running. Setting a wallpaper stops it (Undo starts it again)."/>
+              <RadioButton x:Name="WallGroup" GroupName="wall" Margin="0,0,0,4" IsChecked="True"/>
               <RadioButton x:Name="WallSet" GroupName="wall" Content="Set this wallpaper" Margin="0,0,0,4"/>
+              <RadioButton x:Name="WallShow" GroupName="wall" Content="Slideshow of all AmperDock wallpapers, starting with this one" Margin="0,0,0,4"/>
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <RadioButton x:Name="WallMine" GroupName="wall" Content="My own slideshow:" VerticalAlignment="Center"/>
+                <ComboBox x:Name="MineChoice" MinWidth="220" Margin="10,0,0,0" AutomationProperties.Name="Which of your slideshows"
+                          SelectionChanged="OnMineChoice"/>
+              </StackPanel>
               <RadioButton x:Name="WallAdd" GroupName="wall" Content="Add it to my slideshow" Margin="0,0,0,4"/>
-              <RadioButton x:Name="WallShow" GroupName="wall" Content="Slideshow of all AmperDock wallpapers, starting with this one" IsChecked="True"/>
               <StackPanel x:Name="ShowOptions" Orientation="Horizontal" Margin="26,6,0,0">
                 <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,8,0" Text="Change picture every"/>
                 <ComboBox x:Name="ShowInterval" Width="120" SelectedIndex="0" AutomationProperties.Name="Change picture every">
