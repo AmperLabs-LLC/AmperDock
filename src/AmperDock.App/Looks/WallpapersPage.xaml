@@ -9,7 +9,7 @@
     <StackPanel Margin="0,0,8,24">
       <TextBlock Style="{StaticResource Text.Display}" Text="Wallpapers"/>
       <TextBlock Style="{StaticResource Text.Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
-                 Text="Your wallpaper slideshow: see its pictures, add or remove them, and choose how often the picture changes. Changes apply right away."/>
+                 Text="Your wallpaper slideshow: choose its pictures by group, and how often the picture changes. Changes apply right away."/>
 
       <!-- on / off and timing -->
       <Border Margin="0,20,0,0" Padding="16,14" CornerRadius="14" BorderThickness="1"
@@ -36,24 +36,77 @@
         </StackPanel>
       </Border>
 
-      <!-- the pictures -->
-      <TextBlock Style="{StaticResource Text.Title}" Margin="0,28,0,4" Text="Pictures in your slideshow"/>
-      <TextBlock x:Name="FolderText" Style="{StaticResource Text.Muted}" TextWrapping="Wrap"/>
-      <WrapPanel Margin="0,12,0,0">
-        <Button Style="{StaticResource Btn.Primary}" Content="Add pictures…" Margin="0,0,10,8" Click="OnAddPictures"/>
-        <Button Style="{StaticResource Btn.Secondary}" Content="Add AmperDock wallpapers" Margin="0,0,10,8" Click="OnAddAmperDock"/>
-        <Button Style="{StaticResource Btn.Secondary}" Content="Use a different folder…" Margin="0,0,10,8" Click="OnPickFolder"/>
-        <Button Style="{StaticResource Btn.Ghost}" Content="Open folder" Margin="0,0,10,8" Click="OnOpenFolder"/>
-      </WrapPanel>
-      <TextBlock x:Name="Status" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-      <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,12"
-                 Text="Click a picture to show it now. Removed pictures go to the Recycle Bin, so you can get them back."/>
-      <TextBlock x:Name="EmptyText" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Visibility="Collapsed"
-                 Text="No pictures yet. Click &quot;Add pictures&quot; to choose some, or add the AmperDock wallpapers."/>
-      <WrapPanel x:Name="PictureCards"/>
+      <!-- the pictures in the slideshow: a drawer that opens and closes (and remembers which) -->
+      <Button x:Name="SlideshowHeader" Margin="0,28,0,4" Padding="0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+              Background="Transparent" BorderThickness="0" Cursor="Hand" Click="OnToggleSlideshowList"
+              AutomationProperties.Name="Show or hide the pictures in your slideshow">
+        <Button.Template>
+          <ControlTemplate TargetType="Button">
+            <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+              <ContentPresenter/>
+            </Border>
+          </ControlTemplate>
+        </Button.Template>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="SlideshowArrow" Style="{StaticResource Text.Title}" Width="26" Text="▾"/>
+          <TextBlock Style="{StaticResource Text.Title}" Text="Your slideshow"/>
+          <TextBlock x:Name="SlideshowCount" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" Margin="10,2,0,0"/>
+        </StackPanel>
+      </Button>
+      <StackPanel x:Name="SlideshowBody">
+        <TextBlock x:Name="FolderText" Style="{StaticResource Text.Muted}" TextWrapping="Wrap"/>
+        <WrapPanel Margin="0,12,0,0">
+          <Button Style="{StaticResource Btn.Primary}" Content="Add pictures…" Margin="0,0,10,8" Click="OnAddPictures"/>
+          <Button Style="{StaticResource Btn.Secondary}" Content="Add every AmperDock wallpaper" Margin="0,0,10,8" Click="OnAddAmperDock"/>
+          <Button Style="{StaticResource Btn.Secondary}" Content="Use a different folder…" Margin="0,0,10,8" Click="OnPickFolder"/>
+          <Button Style="{StaticResource Btn.Ghost}" Content="Open folder" Margin="0,0,10,8" Click="OnOpenFolder"/>
+        </WrapPanel>
+        <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,12"
+                   Text="Click a picture to show it now. Removed pictures go to the Recycle Bin, so you can get them back."/>
+        <TextBlock x:Name="EmptyText" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Visibility="Collapsed"
+                   Text="No pictures yet. Pick some AmperDock wallpapers below, or click &quot;Add pictures&quot; to choose your own."/>
+        <WrapPanel x:Name="PictureCards"/>
+      </StackPanel>
+      <TextBlock x:Name="Status" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
-      <!-- every AmperDock wallpaper, to look at before adding -->
-      <TextBlock Style="{StaticResource Text.Title}" Margin="0,28,0,4" Text="AmperDock wallpapers"/>
+      <!-- the AmperDock wallpapers, in tabs, plus groups people make themselves -->
+      <TextBlock Style="{StaticResource Text.Title}" Margin="0,24,0,4" Text="Wallpapers to choose from"/>
+      <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
+                 Text="Pick a group, tick the pictures you like, then add them to your slideshow. Click a picture to use it right now."/>
+      <WrapPanel x:Name="GroupTabs" Margin="0,0,0,4"/>
+
+      <!-- naming a new group, or renaming one -->
+      <Border x:Name="NamePanel" Visibility="Collapsed" Margin="0,6,0,6" Padding="14,10" CornerRadius="12" BorderThickness="1"
+              BorderBrush="{DynamicResource Brush.Border}" Background="{DynamicResource Brush.SurfaceRaised}">
+        <WrapPanel>
+          <TextBlock x:Name="NamePrompt" Style="{StaticResource Text.BodyStrong}" VerticalAlignment="Center" Margin="0,0,10,6" Text="Name your group"/>
+          <TextBox x:Name="NameBox" Width="220" Margin="0,0,10,6" VerticalContentAlignment="Center" KeyDown="OnNameKey"
+                   AutomationProperties.Name="Group name"/>
+          <Button Style="{StaticResource Btn.Primary}" Content="Save" Margin="0,0,8,6" Click="OnNameSave"/>
+          <Button Style="{StaticResource Btn.Ghost}" Content="Cancel" Margin="0,0,0,6" Click="OnNameCancel"/>
+        </WrapPanel>
+      </Border>
+
+      <!-- what you can do with the open tab -->
+      <WrapPanel x:Name="GroupTools" Margin="0,6,0,0">
+        <Button x:Name="AddTabButton" Style="{StaticResource Btn.Secondary}" Margin="0,0,10,8" Click="OnAddWholeTab"/>
+        <Button x:Name="AddOwnButton" Style="{StaticResource Btn.Secondary}" Content="Add your own pictures…" Margin="0,0,10,8" Click="OnAddOwnToGroup"/>
+        <Button x:Name="RenameButton" Style="{StaticResource Btn.Ghost}" Content="Rename group" Margin="0,0,10,8" Click="OnRenameGroup"/>
+        <Button x:Name="DeleteButton" Style="{StaticResource Btn.Ghost}" Content="Delete group" Margin="0,0,10,8" Click="OnDeleteGroup"/>
+      </WrapPanel>
+
+      <!-- shows once something is ticked -->
+      <Border x:Name="PickBar" Visibility="Collapsed" Margin="0,4,0,10" Padding="14,8" CornerRadius="12"
+              Background="{DynamicResource Brush.AccentSoft}">
+        <WrapPanel>
+          <TextBlock x:Name="PickText" Style="{StaticResource Text.BodyStrong}" VerticalAlignment="Center" Margin="0,0,14,4"/>
+          <Button Style="{StaticResource Btn.Primary}" Content="Add to slideshow" Margin="0,0,8,4" Click="OnAddPicked"/>
+          <Button x:Name="AddToGroupButton" Style="{StaticResource Btn.Secondary}" Content="Add to a group…" Margin="0,0,8,4" Click="OnAddPickedToGroup"/>
+          <Button Style="{StaticResource Btn.Ghost}" Content="Clear" Margin="0,0,0,4" Click="OnClearPicked"/>
+        </WrapPanel>
+      </Border>
+
+      <TextBlock x:Name="GalleryStatus" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
       <TextBlock x:Name="GalleryText" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,12"/>
       <WrapPanel x:Name="GalleryCards"/>
     </StackPanel>
