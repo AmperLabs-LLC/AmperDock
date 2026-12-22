@@ -851,6 +851,18 @@
       "folder_icon": "gift",
       "wallpaper": "wallpapers/mochis-christmas.png",
       "preview": "previews/pack-mochis-christmas.png"
+    },
+    {
+      "id": "valentine-sweets",
+      "name": "Valentine Sweets",
+      "mood": "Valentine's Day",
+      "blurb": "Heart lollipops, macarons and cotton candy, with a pink glass dock in a gold frame.",
+      "dock_theme": "candy-hearts",
+      "cursor_set": "candy",
+      "trail": "hearts",
+      "folder_icon": "candy-pink-choc",
+      "wallpaper": "wallpapers/valentine-sweets.png",
+      "preview": "previews/pack-valentine-sweets.png"
     }
   ],
   "icon_library": [
