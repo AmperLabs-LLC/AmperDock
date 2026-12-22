@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -14,13 +15,16 @@ public partial class LookPacksPage : UserControl
 {
     private readonly LookService _looks;
     private readonly IDockLooks _docks;
+    private readonly AmperDock.Core.SettingsStore _store;
+    private bool _wallDefaultSet;
     private FolderIconInfo? _selectedIcon;
     private ThemePackInfo? _selectedPack;
 
-    public LookPacksPage(LookService looks, IDockLooks docks)
+    public LookPacksPage(LookService looks, IDockLooks docks, AmperDock.Core.SettingsStore store)
     {
         _looks = looks;
         _docks = docks;
+        _store = store;
         InitializeComponent();
         _selectedIcon = looks.Catalog.FolderChoices.FirstOrDefault();
         _selectedPack = looks.Catalog.ThemePacks.FirstOrDefault(p => p.Id == looks.AppliedPack?.PackId) ?? looks.Catalog.ThemePacks.FirstOrDefault();
@@ -49,6 +53,7 @@ public partial class LookPacksPage : UserControl
     {
         if (_looks.Catalog.ThemePacks.FirstOrDefault(p => p.Id == id) is not { } pack) return;
         _selectedPack = pack;
+        _wallDefaultSet = false;
         BuildPacks();
     }
 
@@ -76,7 +81,7 @@ public partial class LookPacksPage : UserControl
             card.SetResourceReference(Border.BorderBrushProperty, selected ? "Brush.FocusRing" : "Brush.Border");
             card.SetResourceReference(Border.BackgroundProperty, selected ? "Brush.AccentSoft" : "Brush.SurfaceRaised");
             AutomationProperties.SetName(card, $"{pack.Name} theme pack, {pack.Mood}{(selected ? ", selected" : "")}");
-            void Pick() { _selectedPack = pack; BuildPacks(); }
+            void Pick() { _selectedPack = pack; _wallDefaultSet = false; BuildPacks(); }
             card.MouseLeftButtonUp += (_, _) => Pick();
             card.KeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Space) { Pick(); e.Handled = true; } };
             PackCards.Children.Add(card);
@@ -92,10 +97,14 @@ public partial class LookPacksPage : UserControl
         string? slideshow = null;
         try { slideshow = AmperDock.Shell.Wallpapers.SlideshowFolder(); } catch (System.Runtime.InteropServices.COMException) { }
         SlideshowNote.Visibility = WallAdd.Visibility = slideshow is null ? Visibility.Collapsed : Visibility.Visible;
+        BuildWallpaperChoices();
         if (slideshow is null && WallAdd.IsChecked == true) WallShow.IsChecked = true;
-        ShowOptions.IsEnabled = WallShow.IsChecked == true;
-        WallShow.Checked -= OnWallModeChanged; WallShow.Unchecked -= OnWallModeChanged;
-        WallShow.Checked += OnWallModeChanged; WallShow.Unchecked += OnWallModeChanged;
+        foreach (var r in new[] { WallGroup, WallSet, WallShow, WallMine, WallAdd })
+        {
+            r.Checked -= OnWallModeChanged; r.Unchecked -= OnWallModeChanged;
+            r.Checked += OnWallModeChanged; r.Unchecked += OnWallModeChanged;
+        }
+        OnWallModeChanged(this, new RoutedEventArgs());
         UndoPackButton.IsEnabled = _looks.AppliedPack is not null;
     }
 
@@ -112,13 +121,27 @@ public partial class LookPacksPage : UserControl
         Mouse.OverrideCursor = Cursors.Wait;
         try
         {
-            var mode = WallShow.IsChecked == true ? WallpaperMode.AmperDockSlideshow
-                : WallAdd.IsChecked == true ? WallpaperMode.AddToMySlideshow : WallpaperMode.Set;
+            IReadOnlyList<string>? pictures = null;
+            string? folder = null;
+            var mode = WallpaperMode.Set;
+            if (WallShow.IsChecked == true) mode = WallpaperMode.AmperDockSlideshow;
+            else if (WallAdd.IsChecked == true) mode = WallpaperMode.AddToMySlideshow;
+            else if (WallGroup.IsChecked == true && MatchingPictures(pack) is { Count: > 0 } matching) { mode = WallpaperMode.GroupSlideshow; pictures = matching; }
+            else if (WallMine.IsChecked == true && MineChoice.SelectedItem is ComboBoxItem { Tag: string mine })
+            {
+                if (mine.Length == 0) { mode = WallpaperMode.FolderSlideshow; folder = WallpaperGroups.MySlideshowFolder(_store); }
+                else
+                {
+                    mode = WallpaperMode.GroupSlideshow;
+                    pictures = WallpaperGroups.ItemsIn(mine, _looks.Catalog, WallpaperGroups.LoadCustom(_store)).Select(w => w.Source).ToList();
+                    if (pictures.Count == 0) { PackStatus.Text = $"Your group {mine} is empty. Add pictures to it on the Wallpapers page first."; return; }
+                }
+            }
             var minutes = (ShowInterval.SelectedItem as ComboBoxItem)?.Tag is string tag && int.TryParse(tag, out var m) ? m : 1;
             var timing = new SlideshowTiming(TimeSpan.FromMinutes(minutes), ShowShuffle.IsChecked == true);
-            var problems = _looks.ApplyPack(pack, parts, mode, _docks, timing);
+            var problems = _looks.ApplyPack(pack, parts, mode, _docks, timing, pictures, folder);
             PackStatus.Text = problems.Count > 0 ? string.Join(" ", problems)
-                : mode == WallpaperMode.AmperDockSlideshow && parts.HasFlag(PackParts.Wallpaper)
+                : mode is WallpaperMode.AmperDockSlideshow or WallpaperMode.GroupSlideshow or WallpaperMode.FolderSlideshow && parts.HasFlag(PackParts.Wallpaper)
                     ? $"{pack.Name} is on, with the wallpaper slideshow running. Undo puts everything back."
                     : $"{pack.Name} is on. Undo puts everything back.";
         }
@@ -126,7 +149,43 @@ public partial class LookPacksPage : UserControl
         finally { Mouse.OverrideCursor = null; }
     }
 
-    private void OnWallModeChanged(object sender, RoutedEventArgs e) => ShowOptions.IsEnabled = WallShow.IsChecked == true;
+    private void OnWallModeChanged(object sender, RoutedEventArgs e) =>
+        ShowOptions.IsEnabled = WallShow.IsChecked == true || WallGroup.IsChecked == true || WallMine.IsChecked == true;
+
+    private void OnMineChoice(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded && MineChoice.IsDropDownOpen) WallMine.IsChecked = true;
+    }
+
+    /// <summary>The pictures of the pack's matching group, the pack's own wallpaper first.</summary>
+    private List<string> MatchingPictures(ThemePackInfo pack)
+    {
+        if (WallpaperGroups.GroupForPack(pack) is not { } group) return [];
+        var own = LookCatalog.FullPath(pack.Wallpaper);
+        var items = WallpaperGroups.ItemsIn(group, _looks.Catalog, []).Select(w => w.Source).ToList();
+        if (File.Exists(own)) { items.RemoveAll(p => string.Equals(p, own, StringComparison.OrdinalIgnoreCase)); items.Insert(0, own); }
+        return items;
+    }
+
+    /// <summary>Fill in the wallpaper choices for the chosen pack: its matching group (picked first), and the person's own slideshows.</summary>
+    private void BuildWallpaperChoices()
+    {
+        if (_selectedPack is not { } pack) return;
+        var group = WallpaperGroups.GroupForPack(pack);
+        var count = MatchingPictures(pack).Count;
+        WallGroup.Visibility = group is not null && count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        WallGroup.Content = $"Slideshow of the {group} wallpapers ({count} pictures), starting with this one";
+        if (WallGroup.Visibility != Visibility.Visible && WallGroup.IsChecked == true) WallShow.IsChecked = true;
+        else if (WallGroup.Visibility == Visibility.Visible && !_wallDefaultSet) WallGroup.IsChecked = true;
+        _wallDefaultSet = true;
+
+        var previous = (MineChoice.SelectedItem as ComboBoxItem)?.Tag as string;
+        MineChoice.Items.Clear();
+        MineChoice.Items.Add(new ComboBoxItem { Content = "My slideshow (Wallpapers page)", Tag = "" });
+        foreach (var g in WallpaperGroups.LoadCustom(_store))
+            MineChoice.Items.Add(new ComboBoxItem { Content = $"My group: {g.Name}", Tag = g.Name });
+        MineChoice.SelectedItem = MineChoice.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == previous) ?? MineChoice.Items[0];
+    }
 
     private void OnUndoPack(object sender, RoutedEventArgs e)
     {

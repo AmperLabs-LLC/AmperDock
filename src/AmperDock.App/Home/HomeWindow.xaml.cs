@@ -133,7 +133,7 @@ public partial class HomeWindow : Window
         {
             case Tab.Appearance: ShowAppearance(); break;
             case Tab.Looks:
-                PageLooks.Content ??= _looksPage = new LookPacksPage(_ctx.Looks, _ctx.DockLooks);
+                PageLooks.Content ??= _looksPage = new LookPacksPage(_ctx.Looks, _ctx.DockLooks, _ctx.Store);
                 break;
             case Tab.Wallpapers:
                 if (PageWallpapers.Content is WallpapersPage wallpapers) wallpapers.Refresh();

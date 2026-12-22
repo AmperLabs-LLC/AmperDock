@@ -30,6 +30,8 @@ public enum WallpaperMode
     Set,                  // just this picture (stops a running slideshow; Undo starts it again)
     AddToMySlideshow,     // copy it into the person's running slideshow folder
     AmperDockSlideshow,   // a slideshow of every pack's wallpaper, starting with this one
+    GroupSlideshow,       // a slideshow of a list of pictures (the pack's matching group, or a group the person made)
+    FolderSlideshow,      // a slideshow of the person's own slideshow folder
 }
 
 /// <summary>Timing for <see cref="WallpaperMode.AmperDockSlideshow"/>.</summary>
@@ -110,7 +112,10 @@ public sealed partial class LookService
     /// <see cref="WallpaperMode"/>); <paramref name="timing"/> is used for an AmperDock slideshow.
     /// Returns problems, if any, in plain words.
     /// </summary>
-    public List<string> ApplyPack(ThemePackInfo pack, PackParts parts, WallpaperMode mode, IDockLooks docks, SlideshowTiming? timing = null)
+    /// <param name="pictures">For <see cref="WallpaperMode.GroupSlideshow"/>: the pictures, in order.</param>
+    /// <param name="slideshowFolder">For <see cref="WallpaperMode.FolderSlideshow"/>: the person's slideshow folder.</param>
+    public List<string> ApplyPack(ThemePackInfo pack, PackParts parts, WallpaperMode mode, IDockLooks docks, SlideshowTiming? timing = null,
+        IReadOnlyList<string>? pictures = null, string? slideshowFolder = null)
     {
         var problems = new List<string>();
         var rec = AppliedPack ?? new PackRecord();
@@ -130,10 +135,25 @@ public sealed partial class LookService
                     var t = timing ?? SlideshowTiming.Default;
                     Wallpapers.StartSlideshow(SlideshowDir, t.Interval, t.Shuffle, first);
                 }
-                else if (mode == WallpaperMode.AddToMySlideshow && Wallpapers.SlideshowFolder() is { } folder)
+                else if (mode == WallpaperMode.GroupSlideshow && pictures is { Count: > 0 })
+                {
+                    var first = FillGroupSlideshowFolder(pictures);
+                    rec = rec with { WallpaperBefore = rec.WallpaperBefore ?? Wallpapers.Snapshot() };
+                    var t = timing ?? SlideshowTiming.Default;
+                    Wallpapers.StartSlideshow(GroupSlideshowDir, t.Interval, t.Shuffle, first);
+                }
+                else if (mode == WallpaperMode.FolderSlideshow && slideshowFolder is { } folder)
+                {
+                    if (!Directory.Exists(folder) || !Directory.EnumerateFiles(folder).Any(WallpaperGroups.IsPicture))
+                        throw new IOException("your slideshow has no pictures yet. Add some on the Wallpapers page first");
+                    rec = rec with { WallpaperBefore = rec.WallpaperBefore ?? Wallpapers.Snapshot() };
+                    var t = timing ?? SlideshowTiming.Default;
+                    Wallpapers.StartSlideshow(folder, t.Interval, t.Shuffle, null);
+                }
+                else if (mode == WallpaperMode.AddToMySlideshow && Wallpapers.SlideshowFolder() is { } running)
                 {
                     if (rec.AddedToSlideshow is { } old && File.Exists(old)) File.Delete(old);   // one pack picture at a time
-                    var dest = Path.Combine(folder, $"AmperDock {pack.Name}.png");
+                    var dest = Path.Combine(running, $"AmperDock {pack.Name}.png");
                     File.Copy(source, dest, overwrite: true);
                     rec = rec with { AddedToSlideshow = dest };
                 }
@@ -268,6 +288,25 @@ public sealed partial class LookService
             if (!File.Exists(source)) continue;
             var dest = Path.Combine(SlideshowDir, $"{i:00} {pictures[i].Id}.png");
             File.Copy(source, dest, overwrite: true);
+            first ??= dest;
+        }
+        return first ?? throw new IOException("No slideshow pictures were found.");
+    }
+
+    /// <summary>Where a group slideshow's pictures are copied (AmperDock's own folder, refilled each time).</summary>
+    public static string GroupSlideshowDir => Path.Combine(LooksDir, "wallpapers", "group-slideshow");
+
+    /// <summary>Fill <see cref="GroupSlideshowDir"/> with these pictures, in order. Returns the first one's copy.</summary>
+    private static string FillGroupSlideshowFolder(IReadOnlyList<string> pictures)
+    {
+        Directory.CreateDirectory(GroupSlideshowDir);
+        foreach (var old in Directory.EnumerateFiles(GroupSlideshowDir)) File.Delete(old);
+        string? first = null;
+        for (var i = 0; i < pictures.Count; i++)
+        {
+            if (!File.Exists(pictures[i])) continue;
+            var dest = Path.Combine(GroupSlideshowDir, $"{i:000} {Path.GetFileName(pictures[i])}");
+            File.Copy(pictures[i], dest, overwrite: true);
             first ??= dest;
         }
         return first ?? throw new IOException("No slideshow pictures were found.");
