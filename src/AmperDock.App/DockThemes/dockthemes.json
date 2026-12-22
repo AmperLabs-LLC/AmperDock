@@ -949,6 +949,46 @@
         "cap_end": 502.5,
         "sprite": "skins/ornaments-dock.png"
       }
+    },
+    {
+      "id": "candy-hearts",
+      "name": "Candy Hearts",
+      "season": "Valentine's Day",
+      "blurb": "Pink glass in a gold scroll frame, with heart lollipops, swirls, macarons and cotton candy at each end.",
+      "preview": "previews/candy-hearts.png",
+      "look": {
+        "style": "gradient",
+        "color": "#F9D3DC",
+        "color2": "#FFEAF0",
+        "gradient_angle": 90,
+        "opacity": 96,
+        "outline": true,
+        "outline_color": "#C9A14A",
+        "outline_width": 1.5,
+        "roundness": 0.5,
+        "indicator": "heart",
+        "indicator_color": "#E8559A",
+        "theme": "candy-hearts",
+        "decorations": true,
+        "shape": "rounded"
+      },
+      "ears": false,
+      "snow": false,
+      "decor": [],
+      "attach": [],
+      "room_start": 0,
+      "room_end": 0,
+      "skin": {
+        "width": 760,
+        "height": 178,
+        "band_top": 16.1,
+        "band_bottom": 166.1,
+        "body_left": 144.6,
+        "body_right": 617.7,
+        "cap_start": 279.0,
+        "cap_end": 480.6,
+        "sprite": "skins/candy-hearts-dock.png"
+      }
     }
   ]
 }
