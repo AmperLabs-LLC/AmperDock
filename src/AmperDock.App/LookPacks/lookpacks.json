@@ -1333,6 +1333,11 @@
       "wallpaper": "wallpapers/slideshow/study-desk.png"
     },
     {
+      "id": "rainy-lane",
+      "name": "Rainy Lane",
+      "wallpaper": "wallpapers/slideshow/rainy-lane.png"
+    },
+    {
       "id": "lavender-keys",
       "name": "Lavender Keys",
       "wallpaper": "wallpapers/slideshow/lavender-keys.png"
@@ -1426,6 +1431,11 @@
       "id": "cartoon-tree-bella",
       "name": "Bella Trims the Tree",
       "wallpaper": "wallpapers/slideshow/cartoon-tree-bella.png"
+    },
+    {
+      "id": "valentine-sweets",
+      "name": "Valentine Sweets",
+      "wallpaper": "wallpapers/slideshow/valentine-sweets.png"
     }
   ]
 }
