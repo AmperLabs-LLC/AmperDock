@@ -82,6 +82,7 @@ public partial class WallpapersPage : UserControl
 
         var current = SafeCurrentPicture();
         BuildPictures(Pictures(), current);
+        BuildGallery(current);
     }
 
     private string? SavedFolder()
@@ -192,16 +193,46 @@ public partial class WallpapersPage : UserControl
         }, "Couldn't add those pictures");
     }
 
-    private void OnAddAmperDock(object sender, RoutedEventArgs e) => Try(() =>
+    /// <summary>Every wallpaper that comes with AmperDock: the look packs' and the extra ones, Christmas first.</summary>
+    private List<(string Name, string Wallpaper)> AmperDockWallpapers()
     {
         var catalog = _looks.Catalog;
-        var pictures = catalog.ThemePacks.Select(p => (p.Name, p.Wallpaper))
+        return catalog.ThemePacks.Select(p => (p.Name, p.Wallpaper))
             .Concat(catalog.SlideshowWallpapers.Select(w => (w.Name, w.Wallpaper)))
-            .Where(p => p.Wallpaper.Length > 0)
-            .DistinctBy(p => p.Wallpaper);
-        var added = pictures.Count(p => CopyIn(LookCatalog.FullPath(p.Wallpaper), $"AmperDock - {Safe(p.Name)}{Path.GetExtension(p.Wallpaper)}"));
+            .Where(p => p.Wallpaper.Length > 0 && File.Exists(LookCatalog.FullPath(p.Wallpaper)))
+            .DistinctBy(p => p.Wallpaper)
+            .OrderBy(p => p.Name.Contains("Christmas", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .ToList();
+    }
+
+    private static string SlideshowName((string Name, string Wallpaper) w) => $"AmperDock - {Safe(w.Name)}{Path.GetExtension(w.Wallpaper)}";
+
+    private void OnAddAmperDock(object sender, RoutedEventArgs e) => Try(() =>
+    {
+        var added = AmperDockWallpapers().Count(w => CopyIn(LookCatalog.FullPath(w.Wallpaper), SlideshowName(w)));
         AfterAdding(added);
     }, "Couldn't add the AmperDock wallpapers");
+
+    private void AddOne((string Name, string Wallpaper) w) => Try(() =>
+    {
+        var added = CopyIn(LookCatalog.FullPath(w.Wallpaper), SlideshowName(w)) ? 1 : 0;
+        AfterAdding(added);
+        if (added == 1) Say($"Added {w.Name} to your slideshow.");
+    }, "Couldn't add that wallpaper");
+
+    /// <summary>Make one AmperDock wallpaper the desktop picture (a copy in AmperDock's own folder, so updates can't move it).</summary>
+    private void UseNow((string Name, string Wallpaper) w) => Try(() =>
+    {
+        var inShow = Path.Combine(_folder, SlideshowName(w));
+        if (SlideshowOn.IsChecked == true && File.Exists(inShow)) { Start(first: inShow); Refresh(); Say($"Showing {w.Name}."); return; }
+        var dir = Path.Combine(LookService.LooksDir, "wallpapers");
+        Directory.CreateDirectory(dir);
+        var copy = Path.Combine(dir, Path.GetFileName(w.Wallpaper));
+        File.Copy(LookCatalog.FullPath(w.Wallpaper), copy, overwrite: true);
+        Wallpapers.Set(copy);
+        Refresh();
+        Say(SlideshowOn.IsChecked == true ? $"Showing {w.Name}." : $"{w.Name} is your wallpaper now.");
+    }, "Couldn't set that wallpaper");
 
     /// <summary>Copy a picture into the slideshow folder. False when it's missing or already there.</summary>
     private bool CopyIn(string source, string name)
@@ -325,15 +356,68 @@ public partial class WallpapersPage : UserControl
 
             // thumbnails load off the UI thread, small and without locking the file (so it can be removed),
             // and are kept, so a slideshow moving on doesn't decode every picture again
-            var written = File.GetLastWriteTimeUtc(path);
-            if (_thumbs.TryGetValue(path, out var cached) && cached.Written == written) { pic.Source = cached.Thumb; continue; }
-            Task.Run(() => LoadThumb(path)).ContinueWith(t =>
-            {
-                if (t.Result is not { } source) return;
-                _thumbs[path] = (written, source);
-                if (generation == _thumbGeneration) pic.Source = source;
-            }, TaskScheduler.FromCurrentSynchronizationContext());
+            SetThumb(pic, path, generation);
         }
+    }
+
+    /// <summary>All of AmperDock's wallpapers, always visible, so people can look at them before adding any.</summary>
+    private void BuildGallery(string? current)
+    {
+        GalleryCards.Children.Clear();
+        var all = AmperDockWallpapers();
+        GalleryText.Text = $"All {all.Count} wallpapers that come with AmperDock. Click one to use it now, or add it to your slideshow.";
+        var generation = _thumbGeneration;
+        foreach (var w in all)
+        {
+            var source = LookCatalog.FullPath(w.Wallpaper);
+            var inShow = File.Exists(Path.Combine(_folder, SlideshowName(w)));
+            var showing = current is not null && (string.Equals(Path.GetFileName(current), Path.GetFileName(w.Wallpaper), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Path.GetFileName(current), SlideshowName(w), StringComparison.OrdinalIgnoreCase));
+            var pic = new Image { Width = 200, Height = 112, Stretch = Stretch.UniformToFill };
+            RenderOptions.SetBitmapScalingMode(pic, BitmapScalingMode.HighQuality);
+            var clip = new Border { CornerRadius = new CornerRadius(10), ClipToBounds = true, Child = pic, Width = 200, Height = 112 };
+            clip.SetResourceReference(Border.BackgroundProperty, "Brush.Surface");
+            clip.Clip = new RectangleGeometry(new Rect(0, 0, 200, 112), 10, 10);
+            var name = new TextBlock { Text = w.Name, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(2, 8, 0, 0) };
+            name.SetResourceReference(StyleProperty, "Text.BodyStrong");
+            var note = new TextBlock { Text = showing ? "Showing now" : inShow ? "In your slideshow" : "Click to use it now", Margin = new Thickness(2, 0, 0, 0) };
+            note.SetResourceReference(StyleProperty, "Text.Caption");
+            var add = new Button
+            {
+                Content = inShow ? "In your slideshow" : "Add to slideshow", IsEnabled = !inShow,
+                Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left,
+            };
+            add.SetResourceReference(StyleProperty, "Btn.Ghost");
+            AutomationProperties.SetName(add, $"Add {w.Name} to the slideshow");
+            add.Click += (_, e) => { e.Handled = true; AddOne(w); };
+            var card = new Border
+            {
+                Width = 218, Margin = new Thickness(0, 0, 10, 10), Padding = new Thickness(8), CornerRadius = new CornerRadius(14),
+                BorderThickness = new Thickness(showing ? 2 : 1), Focusable = true, Cursor = Cursors.Hand,
+                Child = new StackPanel { Children = { clip, name, note, add } },
+            };
+            card.SetResourceReference(Border.BorderBrushProperty, showing ? "Brush.FocusRing" : "Brush.Border");
+            card.SetResourceReference(Border.BackgroundProperty, showing ? "Brush.AccentSoft" : "Brush.SurfaceRaised");
+            AutomationProperties.SetName(card, $"{w.Name} wallpaper{(showing ? ", showing now" : "")}");
+            clip.MouseLeftButtonUp += (_, _) => UseNow(w);
+            name.MouseLeftButtonUp += (_, _) => UseNow(w);
+            card.KeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Space) { UseNow(w); e.Handled = true; } };
+            GalleryCards.Children.Add(card);
+            SetThumb(pic, source, generation);
+        }
+    }
+
+    /// <summary>Show a picture's thumbnail: from the cache, or decoded off the UI thread.</summary>
+    private void SetThumb(Image pic, string path, int generation)
+    {
+        var written = File.GetLastWriteTimeUtc(path);
+        if (_thumbs.TryGetValue(path, out var cached) && cached.Written == written) { pic.Source = cached.Thumb; return; }
+        Task.Run(() => LoadThumb(path)).ContinueWith(t =>
+        {
+            if (t.Result is not { } source) return;
+            _thumbs[path] = (written, source);
+            if (generation == _thumbGeneration) pic.Source = source;
+        }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
     private static ImageSource? LoadThumb(string path)
