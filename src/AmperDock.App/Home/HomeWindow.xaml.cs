@@ -499,6 +499,7 @@ public partial class HomeWindow : Window
                 : Updates.IsInstalled
                     ? ("You're up to date", "AmperDock checks for updates by itself and installs them the next time it starts.")
                     : ("Updates", "This copy wasn't installed with the AmperDock installer, so it doesn't update itself.");
+            if (version is not null) ((App)Application.Current).OfferUpdate(version);   // "There's an update", with its Update button
         }
         finally { UpdateButton.IsEnabled = true; }
     }

@@ -131,6 +131,7 @@ public partial class App : Application
         foreach (var d in _store.GetDocks().Where(d => d.Enabled)) StartDock(d.Id);
         _widgets.Start();
         StartUpdateChecks();
+        SayIfJustUpdated();
         _looks.Changed += () => { foreach (var d in _docks) d.RefreshIcons(); };   // folder items pick up new folder icons
         _looks.Start();
         SeedAutostart(_store);
@@ -237,10 +238,43 @@ public partial class App : Application
         timer.Tick += async (_, _) =>
         {
             timer.Interval = TimeSpan.FromHours(24);
-            if (await Updates.CheckAndDownloadAsync() is { } version)
-                _docks.FirstOrDefault(d => d.IsMain)?.Notify($"AmperDock {version} is ready. It goes in next time AmperDock starts.");
+            if (await Updates.CheckAndDownloadAsync() is { } version && version != _offered)
+                OfferUpdate(version);
         };
         timer.Start();
+    }
+
+    private string? _offered;   // the version "There's an update" was shown for, so the daily check doesn't ask again
+    private UpdateReadyWindow? _updateWindow;
+
+    /// <summary>
+    /// A new version has downloaded: ask "There's an update". Update closes AmperDock (the docks give
+    /// their screen space back as usual) and the new version opens a few seconds later.
+    /// </summary>
+    public void OfferUpdate(string version)
+    {
+        _offered = version;
+        if (_updateWindow is not null) { _updateWindow.Activate(); return; }
+        _updateWindow = new UpdateReadyWindow(version, Updates.ReadyNotes);
+        _updateWindow.Closed += (_, _) =>
+        {
+            var chosen = _updateWindow.UpdateChosen;
+            _updateWindow = null;
+            if (chosen && Updates.InstallOnExitAndRestart()) Shutdown();
+            else if (chosen) _docks.FirstOrDefault(d => d.IsMain)?.Notify("That didn't work. The update goes in next time AmperDock starts.");
+        };
+        _updateWindow.Show();
+    }
+
+    /// <summary>The first start on a new version says so on the main dock.</summary>
+    private void SayIfJustUpdated()
+    {
+        var now = Updates.CurrentVersion;
+        var before = _store!.GetSetting("last_run_version");
+        if (now == before) return;
+        _store.SetSetting("last_run_version", now);
+        if (before is not null && Updates.IsInstalled)
+            _docks.FirstOrDefault(d => d.IsMain)?.Notify($"AmperDock is updated to {now}.");
     }
 
     /// <summary>

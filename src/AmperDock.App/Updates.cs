@@ -35,6 +35,22 @@ public static class Updates
     /// <summary>Was this copy installed with the AmperDock installer (so it can update itself)?</summary>
     public static bool IsInstalled => Manager() is not null;
 
+    /// <summary>This copy's version number, like 0.2.1.</summary>
+    public static string CurrentVersion
+    {
+        get
+        {
+            var v = System.Reflection.Assembly.GetExecutingAssembly()
+                .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+                .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "";
+            var plus = v.IndexOf('+');
+            return plus >= 0 ? v[..plus] : v;
+        }
+    }
+
+    private static UpdateManager? s_manager;
+    private static UpdateInfo? s_ready;
+
     /// <summary>Look for a newer version and download it. Returns its version number, or null if there's nothing new.</summary>
     public static async Task<string?> CheckAndDownloadAsync()
     {
@@ -44,12 +60,36 @@ public static class Updates
             var info = await m.CheckForUpdatesAsync();
             if (info is null) return null;
             await m.DownloadUpdatesAsync(info);
+            (s_manager, s_ready) = (m, info);
             return info.TargetFullRelease.Version.ToString();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             App.Log(ex);   // offline, GitHub unreachable...: try again tomorrow
             return null;
+        }
+    }
+
+    /// <summary>The release notes of the downloaded update, if it has any.</summary>
+    public static string? ReadyNotes => s_ready?.TargetFullRelease.NotesMarkdown is { Length: > 0 } n ? n.Trim() : null;
+
+    /// <summary>
+    /// "Update now": once AmperDock has closed, put the downloaded version in and open AmperDock again.
+    /// Returns false if there's nothing downloaded (the caller then just carries on). The caller shuts the
+    /// app down normally afterwards, so the docks give their screen space back first.
+    /// </summary>
+    public static bool InstallOnExitAndRestart()
+    {
+        if (s_manager is null || s_ready is null) return false;
+        try
+        {
+            s_manager.WaitExitThenApplyUpdates(s_ready.TargetFullRelease, silent: true, restart: true, [Autostart.Flag]);   // comes back as just the dock, like at sign-in
+            return true;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            App.Log(ex);
+            return false;
         }
     }
 }
