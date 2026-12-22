@@ -1283,11 +1283,6 @@
       "wallpaper": "wallpapers/slideshow/hilltop-breeze.png"
     },
     {
-      "id": "leaf-frame",
-      "name": "Leaf Frame",
-      "wallpaper": "wallpapers/slideshow/leaf-frame.png"
-    },
-    {
       "id": "melty-planets",
       "name": "Melty Planets",
       "wallpaper": "wallpapers/slideshow/melty-planets.png"
@@ -1298,11 +1293,6 @@
       "wallpaper": "wallpapers/slideshow/leaf-wreath.png"
     },
     {
-      "id": "little-boo",
-      "name": "Little Boo",
-      "wallpaper": "wallpapers/slideshow/little-boo.png"
-    },
-    {
       "id": "pumpkin-lane",
       "name": "Pumpkin Lane",
       "wallpaper": "wallpapers/slideshow/pumpkin-lane.png"
@@ -1311,11 +1301,6 @@
       "id": "twilight-cats",
       "name": "Twilight Cats",
       "wallpaper": "wallpapers/slideshow/twilight-cats.png"
-    },
-    {
-      "id": "tea-time",
-      "name": "Tea Time",
-      "wallpaper": "wallpapers/slideshow/tea-time.png"
     },
     {
       "id": "frog-leaves",
@@ -1348,19 +1333,9 @@
       "wallpaper": "wallpapers/slideshow/study-desk.png"
     },
     {
-      "id": "witch-nap",
-      "name": "Witch's Nap",
-      "wallpaper": "wallpapers/slideshow/witch-nap.png"
-    },
-    {
       "id": "rainy-lane",
       "name": "Rainy Lane",
       "wallpaper": "wallpapers/slideshow/rainy-lane.png"
-    },
-    {
-      "id": "pumpkin-peek",
-      "name": "Pumpkin Peek",
-      "wallpaper": "wallpapers/slideshow/pumpkin-peek.png"
     },
     {
       "id": "lavender-keys",
@@ -1371,11 +1346,6 @@
       "id": "firefly-ghost",
       "name": "Firefly Ghost",
       "wallpaper": "wallpapers/slideshow/firefly-ghost.png"
-    },
-    {
-      "id": "fence-friends",
-      "name": "Fence Friends",
-      "wallpaper": "wallpapers/slideshow/fence-friends.png"
     },
     {
       "id": "neon-grid",
@@ -1403,11 +1373,6 @@
       "wallpaper": "wallpapers/slideshow/moon-castle.png"
     },
     {
-      "id": "trick-treat",
-      "name": "Trick or Treat",
-      "wallpaper": "wallpapers/slideshow/trick-treat.png"
-    },
-    {
       "id": "christmas-tree-room",
       "name": "Christmas Tree Room",
       "wallpaper": "wallpapers/slideshow/christmas-tree-room.png"
@@ -1421,6 +1386,56 @@
       "id": "christmas-fireside",
       "name": "Christmas Fireside",
       "wallpaper": "wallpapers/slideshow/christmas-fireside.png"
+    },
+    {
+      "id": "bella-in-leaves",
+      "name": "Bella in the Leaves",
+      "wallpaper": "wallpapers/slideshow/bella-in-leaves.png"
+    },
+    {
+      "id": "mochi-in-leaves",
+      "name": "Mochi in the Leaves",
+      "wallpaper": "wallpapers/slideshow/mochi-in-leaves.png"
+    },
+    {
+      "id": "ghosty-mochi",
+      "name": "Ghosty and Mochi",
+      "wallpaper": "wallpapers/slideshow/ghosty-mochi.png"
+    },
+    {
+      "id": "mochi-snow",
+      "name": "Mochi in the Snow",
+      "wallpaper": "wallpapers/slideshow/mochi-snow.png"
+    },
+    {
+      "id": "mochi-ski",
+      "name": "Mochi Skiing",
+      "wallpaper": "wallpapers/slideshow/mochi-ski.png"
+    },
+    {
+      "id": "tree-bella",
+      "name": "Bella by the Tree",
+      "wallpaper": "wallpapers/slideshow/tree-bella.png"
+    },
+    {
+      "id": "tree-mochi",
+      "name": "Mochi by the Tree",
+      "wallpaper": "wallpapers/slideshow/tree-mochi.png"
+    },
+    {
+      "id": "cartoon-tree-mochi",
+      "name": "Mochi and the Ornament",
+      "wallpaper": "wallpapers/slideshow/cartoon-tree-mochi.png"
+    },
+    {
+      "id": "cartoon-tree-bella",
+      "name": "Bella Trims the Tree",
+      "wallpaper": "wallpapers/slideshow/cartoon-tree-bella.png"
+    },
+    {
+      "id": "valentine-sweets",
+      "name": "Valentine Sweets",
+      "wallpaper": "wallpapers/slideshow/valentine-sweets.png"
     }
   ]
 }
