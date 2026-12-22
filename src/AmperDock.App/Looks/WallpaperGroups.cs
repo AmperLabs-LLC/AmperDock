@@ -47,11 +47,12 @@ public static class WallpaperGroups
         ("Sweets", ["sweet-shop", "valentine-sweets", "christmas-sweets"],
                    ["sweet", "candy", "valentine", "cake", "dessert"]),
         ("Cozy", ["cloud-meadow", "hilltop-breeze", "study-desk", "rainy-lane", "lavender-keys", "inventor-sketch", "helix-glow",
-                  "christmas-fireside", "moonlit-library", "cozy-leaves"],
+                  "christmas-fireside", "moonlit-library", "cozy-leaves", "library-pals", "night-library"],
                  ["cozy", "rain", "tea", "cafe", "meadow", "study", "book"]),
         ("Mochi & Bella", ["mochis-christmas", "christmas-tree-room", "christmas-sweets", "christmas-fireside", "mochi-snow", "mochi-ski",
                            "tree-bella", "tree-mochi", "cartoon-tree-mochi", "cartoon-tree-bella", "bella-in-leaves", "mochi-in-leaves",
-                           "ghosty-mochi", "rainy-lane", "sweet-shop", "study-desk", "cozy-leaves", "leaf-wreath", "hilltop-breeze", "pumpkin-lane"],
+                           "ghosty-mochi", "rainy-lane", "sweet-shop", "study-desk", "cozy-leaves", "leaf-wreath", "hilltop-breeze", "pumpkin-lane",
+                           "library-pals", "night-library"],
                           ["mochi", "bella"]),
     ];
 
