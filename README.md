@@ -2,7 +2,7 @@
 
 A cute-but-clean dock for Windows 10/11, by AmperLabs LLC.
 
-**Download:** get `Ampersite.AmperDock-win-Setup.exe` from [Releases](https://github.com/LetsgetDangerousX/AmperDock/releases). It installs
+**Download:** get `Ampersite.AmperDock-win-Setup.exe` from [Releases](https://github.com/Ampersite-LLC/AmperDock/releases). It installs
 for you only (no admin) and updates itself.
 
 ## Run it from source

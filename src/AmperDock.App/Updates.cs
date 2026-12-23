@@ -16,7 +16,7 @@ namespace AmperDock.App;
 /// </summary>
 public static class Updates
 {
-    public const string Releases = "https://github.com/LetsgetDangerousX/AmperDock";
+    public const string Releases = "https://github.com/Ampersite-LLC/AmperDock";
 
     private static UpdateManager? Manager()
     {
