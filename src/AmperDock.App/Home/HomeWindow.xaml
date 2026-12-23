@@ -323,7 +323,7 @@
                   <Hyperlink NavigateUri="https://ampersite.com" RequestNavigate="OnLink"
                              Foreground="{DynamicResource Brush.AccentText}" FontWeight="Bold">ampersite.com</Hyperlink>
                   <Run Text="  ·  "/>
-                  <Hyperlink NavigateUri="https://github.com/Ampersite-LLC/AmperDock" RequestNavigate="OnLink"
+                  <Hyperlink NavigateUri="https://github.com/AmperLabs-LLC/AmperDock" RequestNavigate="OnLink"
                              Foreground="{DynamicResource Brush.AccentText}" FontWeight="Bold">Source code on GitHub</Hyperlink>
                 </TextBlock>
               </StackPanel>

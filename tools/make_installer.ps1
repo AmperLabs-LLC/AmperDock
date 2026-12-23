@@ -4,7 +4,7 @@
 #
 # Makes artifacts\releases\Ampersite.AmperDock-win-Setup.exe (installs for the current user, no admin needed) plus
 # the update packages. To publish an update, upload artifacts\releases to a GitHub release:
-#   vpk upload github --repoUrl https://github.com/Ampersite-LLC/AmperDock --publish --releaseName "AmperDock 0.1.0" --tag v0.1.0 --token <a GitHub token>
+#   vpk upload github --repoUrl https://github.com/AmperLabs-LLC/AmperDock --publish --releaseName "AmperDock 0.1.0" --tag v0.1.0 --token <a GitHub token>
 # Installed copies check that page and update themselves (see src\AmperDock.App\Updates.cs).
 param([string]$Version = "0.1.0")
 $ErrorActionPreference = "Stop"
