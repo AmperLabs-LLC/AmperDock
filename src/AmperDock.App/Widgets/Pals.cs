@@ -56,15 +56,14 @@ public sealed class PalWidget : WidgetWindow
         _bubble.HorizontalAlignment = HorizontalAlignment.Center;
         _bubble.VerticalAlignment = VerticalAlignment.Top;
         Card.Child = new Grid { Width = _w, Height = _h + 34, Children = { _pal, _bubble } };
-        Card.PreviewMouseLeftButtonDown += (_, e) => { _pressed = true; _pressAt = PointToScreen(e.GetPosition(this)); StopRunning(); };
-        Card.MouseLeftButtonUp += (_, e) =>
+        Card.PreviewMouseLeftButtonDown += (_, e) =>
         {
-            if (!_pressed) return;
-            _pressed = false;
-            var now = PointToScreen(e.GetPosition(this));
-            if (Math.Abs(now.X - _pressAt.X) + Math.Abs(now.Y - _pressAt.Y) < 6) { Start(Act.Hop); Say(Hellos[Random.Shared.Next(Hellos.Length)]); }
-            else Start(Act.Rest);   // put down somewhere new
+            if (!IsOnCard(e.OriginalSource)) return;   // a click in her menu isn't a press on her
+            _pressed = true;
+            _pressAt = PointToScreen(e.GetPosition(this));
+            StopRunning();
         };
+        Card.MouseLeftButtonUp += (_, e) => Released(PointToScreen(e.GetPosition(this)));
         _tick = new DispatcherTimer(TimeSpan.FromMilliseconds(40), DispatcherPriority.Background, (_, _) => Tick(), Dispatcher);
         _tick.Start();
         Closed += (_, _) => { _tick.Stop(); if (_thing is { } t) { _thing = null; t.Visit(null); } };
@@ -114,9 +113,21 @@ public sealed class PalWidget : WidgetWindow
         yield return things;
     }
 
+    protected override void AfterDrag() => Released(PointToScreen(System.Windows.Input.Mouse.GetPosition(this)));
+
+    /// <summary>The mouse button's let go: a click (she bounces and says hello) or put down somewhere new.</summary>
+    private void Released(Point at)
+    {
+        if (!_pressed) return;
+        _pressed = false;
+        if (Math.Abs(at.X - _pressAt.X) + Math.Abs(at.Y - _pressAt.Y) < 6) { Start(Act.Hop); Say(Hellos[Random.Shared.Next(Hellos.Length)]); }
+        else Start(Act.Rest);
+    }
+
     /// <summary>Asked to do something (from her menu or one of her things): she's up for it, even at night, for a while.</summary>
     internal void SetMode(string mode)
     {
+        _pressed = false;   // never left waiting for a click: she starts on it straight away
         Save(Data with { MochiMode = mode, StayPut = mode == Modes.Stay });
         _awakeSince = Environment.TickCount64;
         if (mode != Modes.Nap && mode != Modes.Home) _upLateUntil = _awakeSince + 30 * 60_000L;

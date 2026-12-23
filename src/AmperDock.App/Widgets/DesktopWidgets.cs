@@ -251,8 +251,10 @@ public abstract class WidgetWindow : Window
         Card.MouseLeftButtonDown += (_, e) =>
         {
             if (e.OriginalSource is TextBox or System.Windows.Controls.Primitives.TextBoxBase) return;
+            if (!IsOnCard(e.OriginalSource)) return;   // a click in this widget's right-click menu bubbles up here too
             if (e.ClickCount == 2) { OnDoubleClick(); return; }
             try { DragMove(); } catch (InvalidOperationException) { }
+            AfterDrag();   // DragMove can swallow the button-up, so tell the widget the press is over
         };
         LocationChanged += (_, _) => { if (!SavesMoves) return; _saveSoon!.Stop(); _saveSoon.Start(); };
         _saveSoon = new DispatcherTimer(TimeSpan.FromMilliseconds(400), DispatcherPriority.Background, (_, _) =>
@@ -270,6 +272,14 @@ public abstract class WidgetWindow : Window
     }
 
     protected virtual void OnDoubleClick() { }
+
+    /// <summary>The mouse button was let go after a press on the card (whether or not it moved the widget).</summary>
+    protected virtual void AfterDrag() { }
+
+    /// <summary>True for a mouse event that started on the card itself, not in its right-click menu (a separate popup
+    /// whose mouse events still bubble up through the card).</summary>
+    protected bool IsOnCard(object? source) =>
+        source is Visual v && (ReferenceEquals(v, Card) || Card.IsAncestorOf(v));
 
     // ---- resizing: drag any corner
 
