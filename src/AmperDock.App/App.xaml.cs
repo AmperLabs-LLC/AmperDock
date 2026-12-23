@@ -266,15 +266,19 @@ public partial class App : Application
         _updateWindow.Show();
     }
 
-    /// <summary>The first start on a new version says so on the main dock.</summary>
+    /// <summary>The first start on a new version says so on the main dock. Never stops start-up if it goes wrong.</summary>
     private void SayIfJustUpdated()
     {
-        var now = Updates.CurrentVersion;
-        var before = _store!.GetSetting("last_run_version");
-        if (now == before) return;
-        _store.SetSetting("last_run_version", now);
-        if (before is not null && Updates.IsInstalled)
-            _docks.FirstOrDefault(d => d.IsMain)?.Notify($"AmperDock is updated to {now}.");
+        try
+        {
+            var now = Updates.CurrentVersion;
+            var before = _store!.GetSetting("last_run_version") is { } j ? System.Text.Json.JsonSerializer.Deserialize<string?>(j) : null;
+            if (now == before) return;
+            _store.SetSetting("last_run_version", System.Text.Json.JsonSerializer.Serialize(now));   // settings hold JSON values
+            if (before is not null && Updates.IsInstalled)
+                _docks.FirstOrDefault(d => d.IsMain)?.Notify($"AmperDock is updated to {now}.");
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { Log(ex); }
     }
 
     /// <summary>
