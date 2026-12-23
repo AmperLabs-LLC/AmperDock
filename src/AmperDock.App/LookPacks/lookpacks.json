@@ -1436,6 +1436,16 @@
       "id": "valentine-sweets",
       "name": "Valentine Sweets",
       "wallpaper": "wallpapers/slideshow/valentine-sweets.png"
+    },
+    {
+      "id": "library-pals",
+      "name": "Library Pals",
+      "wallpaper": "wallpapers/slideshow/library-pals.png"
+    },
+    {
+      "id": "night-library",
+      "name": "Night Library",
+      "wallpaper": "wallpapers/slideshow/night-library.png"
     }
   ]
 }
