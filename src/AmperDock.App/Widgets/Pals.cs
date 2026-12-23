@@ -38,6 +38,7 @@ public sealed class PalWidget : WidgetWindow
     private bool _pressed;
     private Point _pressAt;
     private BellaThingWidget? _thing;
+    private double _tripSpeed = TripSpeed, _stride;    // this trip's pace, and how far she's come (for her steps)
 
     public PalWidget(DesktopWidget data, DesktopWidgetManager manager)
         : base(data, manager, BellaArt.RunWidth * BellaArt.Px, BellaArt.RunHeight * BellaArt.Px + 34)
@@ -64,7 +65,7 @@ public sealed class PalWidget : WidgetWindow
             StopRunning();
         };
         Card.MouseLeftButtonUp += (_, e) => Released(PointToScreen(e.GetPosition(this)));
-        _tick = new DispatcherTimer(TimeSpan.FromMilliseconds(40), DispatcherPriority.Background, (_, _) => Tick(), Dispatcher);
+        _tick = new DispatcherTimer(TimeSpan.FromMilliseconds(25), DispatcherPriority.Render, (_, _) => Tick(), Dispatcher);
         _tick.Start();
         Closed += (_, _) => { _tick.Stop(); if (_thing is { } t) { _thing = null; t.Visit(null); } };
         Start(Act.Rest);
@@ -269,6 +270,8 @@ public sealed class PalWidget : WidgetWindow
     {
         _thing = thing;
         if (Near(thing.Approach())) { Arrive(); return; }
+        _tripSpeed = MochiWidget.TripPace(Feet(), thing.Approach(), TripSpeed);
+        _stride = 0;
         Start(Act.Trip);
     }
 
@@ -281,12 +284,11 @@ public sealed class PalWidget : WidgetWindow
     private double K => ActualWidth > 0 ? ActualWidth / (_w + 28) : 1;
 
     /// <summary>Where her feet are, in screen DIPs.</summary>
-    private Point Feet() => new(Left + Width / 2, Top + Height - (14 + _feet) * K);
+    private Point Feet() => new(ExactLeft + Width / 2, ExactTop + Height - (14 + _feet) * K);
 
     private void MoveFeetTo(Point p)
     {
-        Left = p.X - Width / 2;
-        Top = p.Y - (Height - (14 + _feet) * K);
+        MoveTo(p.X - Width / 2, p.Y - (Height - (14 + _feet) * K));
     }
 
     private void Face(BellaThingWidget thing)
@@ -348,7 +350,9 @@ public sealed class PalWidget : WidgetWindow
             case Act.Run or Act.Trip:
                 if (_act == Act.Run) Run(dt); else Travel(dt);
                 // her own frames each way (not a mirror image): drawn facing where she's going
-                _pal.Source = _dir > 0 ? BellaArt.Picture($"run-{t / 80 % BellaArt.RunFrames + 1}") : BellaArt.Picture($"left-{t / 80 % BellaArt.LeftFrames + 1}");
+                // on a trip her steps keep up with her, however fast she goes; running about, they keep time
+                var f = _act == Act.Trip ? (long)(_stride / (TripSpeed * 0.08)) : t / 80;
+                _pal.Source = _dir > 0 ? BellaArt.Picture($"run-{f % BellaArt.RunFrames + 1}") : BellaArt.Picture($"left-{f % BellaArt.LeftFrames + 1}");
                 _flip.ScaleX = 1;
                 break;
             case Act.Hop:
@@ -390,7 +394,8 @@ public sealed class PalWidget : WidgetWindow
         var (dx, dy) = (to.X - feet.X, to.Y - feet.Y);
         var dist = Math.Sqrt(dx * dx + dy * dy);
         if (dist < 4) { Arrive(); return; }
-        var step = Math.Min(dist, TripSpeed * dt);
+        var step = Math.Min(dist, _tripSpeed * dt);
+        _stride += step;
         if (Math.Abs(dx) > 1) _dir = dx > 0 ? 1 : -1;
         MoveFeetTo(new Point(feet.X + dx / dist * step, feet.Y + dy / dist * step));
     }
@@ -466,7 +471,7 @@ public sealed class PalWidget : WidgetWindow
     {
         if (PresentationSource.FromVisual(this) is null) return;
         var (left, right) = ScreenEdges();
-        var x = Left + _dir * Speed * dt;
+        var x = ExactLeft + _dir * Speed * dt;
         if (x < left - 14 || x + Width > right + 14)
         {
             // bonk: an ouch at the edge of the screen, then off the other way
@@ -475,7 +480,7 @@ public sealed class PalWidget : WidgetWindow
             Say("ouch!");
             Start(Act.Ouch);
         }
-        Left = x;
+        MoveTo(x, ExactTop);
     }
 
     [DllImport("user32.dll")] private static extern nint MonitorFromWindow(nint hwnd, uint flags);

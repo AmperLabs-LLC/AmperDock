@@ -55,6 +55,7 @@ public sealed class MochiWidget : WidgetWindow
     // a trip to one of her things, and the visit
     private MochiThingWidget? _thing;                     // where she's going, or where she is
     private Point _tripTo;                                // where her feet are heading (screen DIPs)
+    private double _tripSpeed = TripSpeed, _stride;       // this trip's pace, and how far she's come (for her steps)
     private int _visitStep;
     private long _nextPerch, _nextAsk;
 
@@ -86,7 +87,7 @@ public sealed class MochiWidget : WidgetWindow
         };
         Card.MouseLeftButtonUp += (_, e) => Released(PointToScreen(e.GetPosition(this)));
         _lastTick = Environment.TickCount64;
-        _tick = new DispatcherTimer(TimeSpan.FromMilliseconds(40), DispatcherPriority.Background, (_, _) => Tick(), Dispatcher);
+        _tick = new DispatcherTimer(TimeSpan.FromMilliseconds(25), DispatcherPriority.Render, (_, _) => Tick(), Dispatcher);
         _tick.Start();
         Closed += (_, _) => { _tick.Stop(); LeaveThing(); StopMoving(); };
         // diagnostics: AMPERDOCK_MOCHI=walk|play|sleep|sit starts her doing that; AMPERDOCK_MOCHI_MODE sets what she keeps doing
@@ -422,7 +423,17 @@ public sealed class MochiWidget : WidgetWindow
         _thing = thing;
         _tripTo = thing.Approach();
         if (Near(_tripTo)) { Arrive(); return; }
+        _tripSpeed = TripPace(Feet(), _tripTo, TripSpeed);
+        _stride = 0;
         Start(Act.Trip);
+    }
+
+    /// <summary>How fast to go somewhere she was sent: her usual pace, quicker for a long way (there in about
+    /// 4 seconds), but never more than three times as fast.</summary>
+    internal static double TripPace(Point from, Point to, double usual)
+    {
+        var dist = Math.Sqrt((to.X - from.X) * (to.X - from.X) + (to.Y - from.Y) * (to.Y - from.Y));
+        return Math.Clamp(dist / 4, usual, usual * 3);
     }
 
     private bool Near(Point p)
@@ -435,14 +446,13 @@ public sealed class MochiWidget : WidgetWindow
     private Point Feet()
     {
         var k = ActualWidth > 0 ? ActualWidth / (FrameW + 28) : 1;
-        return new Point(Left + Width / 2, Top + Height - 14 * k);
+        return new Point(ExactLeft + Width / 2, ExactTop + Height - 14 * k);
     }
 
     private void MoveFeetTo(Point p)
     {
         var k = ActualWidth > 0 ? ActualWidth / (FrameW + 28) : 1;
-        Left = p.X - Width / 2;
-        Top = p.Y - (Height - 14 * k);
+        MoveTo(p.X - Width / 2, p.Y - (Height - 14 * k));
     }
 
     private void Arrive()
@@ -535,10 +545,11 @@ public sealed class MochiWidget : WidgetWindow
         var (dx, dy) = (_tripTo.X - feet.X, _tripTo.Y - feet.Y);
         var dist = Math.Sqrt(dx * dx + dy * dy);
         if (dist < 4) { Arrive(); return; }
-        var step = Math.Min(dist, TripSpeed * dt);
+        var step = Math.Min(dist, _tripSpeed * dt);
+        _stride += step;
         if (Math.Abs(dx) > 1) _dir = dx > 0 ? 1 : -1;
         _flip.ScaleX = _dir;
-        Show(PoseFor(Environment.TickCount64 - _actStarted));
+        Show($"walk-{(int)(_stride / (WalkSpeed * 0.115)) % 8 + 1}");   // her steps keep up with her, however fast she goes
         MoveFeetTo(new Point(feet.X + dx / dist * step, feet.Y + dy / dist * step));
     }
 
@@ -588,10 +599,10 @@ public sealed class MochiWidget : WidgetWindow
     {
         if (PresentationSource.FromVisual(this) is null) return;
         var (left, right) = ScreenEdges();
-        var x = Left + _dir * WalkSpeed * dt;
+        var x = ExactLeft + _dir * WalkSpeed * dt;
         if (x < left - 14) { x = left - 14; _dir = 1; }
         if (x + Width > right + 14) { x = right + 14 - Width; _dir = -1; }
-        Left = x;
+        MoveTo(x, ExactTop);
     }
 
     [DllImport("user32.dll")] private static extern nint MonitorFromWindow(nint hwnd, uint flags);

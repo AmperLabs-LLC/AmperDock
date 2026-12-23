@@ -273,6 +273,25 @@ public abstract class WidgetWindow : Window
 
     protected virtual void OnDoubleClick() { }
 
+    private double _movedX = double.NaN, _movedY = double.NaN;
+
+    /// <summary>Move the window in one step (setting Left and then Top moves it twice, which looks jerky when a pet
+    /// walks on a slant). Remembers the exact spot, as the window itself can only sit on whole pixels.</summary>
+    protected void MoveTo(double left, double top)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == 0) { Left = left; Top = top; return; }
+        var dpi = VisualTreeHelper.GetDpi(this);
+        SetWindowPos(hwnd, 0, (int)Math.Round(left * dpi.DpiScaleX), (int)Math.Round(top * dpi.DpiScaleY), 0, 0,
+            0x1 | 0x4 | 0x10 /* no size, no z-order change, no activate */);
+        (_movedX, _movedY) = (left, top);
+    }
+
+    /// <summary>Where the window is, to the fraction of a pixel when it was last put there by <see cref="MoveTo"/>
+    /// (and not dragged since).</summary>
+    protected double ExactLeft => Math.Abs(_movedX - Left) < 1 ? _movedX : Left;
+    protected double ExactTop => Math.Abs(_movedY - Top) < 1 ? _movedY : Top;
+
     /// <summary>The mouse button was let go after a press on the card (whether or not it moved the widget).</summary>
     protected virtual void AfterDrag() { }
 
